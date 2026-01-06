@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DeliveryTracker Pro</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            padding: 0;
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+        }
+        
+        .logo-img {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+        
+        .header-info h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+        
+        .header-meta {
+            font-size: 12px;
+            color: #64748b;
+        }
+        
+        .settings-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            padding: 16px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .stat-label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #1e293b;
+        }
+        
+        /* Action Buttons */
+        .action-buttons {
+            padding: 0 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        /* Map Section */
+        .map-section {
+            margin: 0 16px 16px;
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        
+        .map-header {
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .map-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        
+        .gps-status {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .gps-status.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .gps-status.inactive {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        
+        #map {
+            height: 300px;
+            width: 100%;
+        }
+        
+        .map-stats {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: #f8fafc;
+        }
+        
+        .map-stat {
+            text-align: center;
+        }
+        
+        .map-stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #667eea;
+        }
+        
+        .map-stat-label {
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+        
+        /* Deliveries */
+        .deliveries-section {
+            margin: 0 16px 16px;
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 16px;
+        }
+        
+        .delivery-card {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .delivery-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        
+        .delivery-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        
+        .delivery-info-item {
+            text-align: center;
+        }
+        
+        .delivery-info-label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        
+        .delivery-info-value {
+            font-size: 18px;
+            font-weight: 800;
+            color: #667eea;
+            margin-top: 4px;
+        }
+        
+        .delivery-time {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+        
+        .delivery-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+        
+        .status-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        /* Total */
+        .total-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 16px;
+            color: white;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+        
+        .total-item {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .total-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .total-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .total-value {
+            font-size: 36px;
+            font-weight: 900;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .modal.active {
+            display: block;
+        }
+        
+        .modal-content {
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 800;
+        }
+        
+        .close-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-body {
+            padding: 20px 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #1e293b;
+            font-size: 14px;
+        }
+        
+        .form-input, .form-select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .signature-canvas {
+            width: 100%;
+            height: 200px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            touch-action: none;
+        }
+        
+        .file-upload {
+            border: 3px dashed #e2e8f0;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8fafc;
+        }
+        
+        .file-upload input {
+            display: none;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+        
+        .empty-icon {
+            font-size: 60px;
+            margin-bottom: 16px;
+        }
+        
+        /* Settings specific */
+        .settings-section {
+            margin-bottom: 24px;
+        }
+        
+        .settings-section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .logo-upload {
+            width: 120px;
+            height: 120px;
+            border: 3px dashed #e2e8f0;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: #f8fafc;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        
+        .logo-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .form-hint {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <div class="logo" id="headerLogo">МН</div>
+                <div class="header-info">
+                    <h1 id="headerCompanyName">DeliveryTracker Pro</h1>
+                    <div class="header-meta">
+                        <span id="headerDriverName">Милен Найденов</span> • 
+                        <span id="headerVehicle">СВ 6198 ВВ</span>
+                    </div>
+                </div>
+            </div>
+            <button class="settings-btn" onclick="openSettings()">⚙️</button>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Статус</div>
+                <div class="stat-value" id="statusText" style="font-size: 16px;">Неактивен</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Доставки</div>
+                <div class="stat-value"><span id="deliveryCount">0</span> бр</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Километри</div>
+                <div class="stat-value"><span id="totalKmStat">0.0</span> км</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Сума</div>
+                <div class="stat-value"><span id="totalAmountStat">0.00</span> €</div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <button class="btn btn-primary" id="startBtn" onclick="startRoute()">
+                🚀 Започни маршрут
+            </button>
+            <button class="btn btn-success" id="addBtn" onclick="openAddModal()" style="display: none;">
+                ➕ Добави доставка
+            </button>
+            <button class="btn btn-danger" id="stopBtn" onclick="finishDayAndUpdateStartKm()" style="display: none;">
+                ⏹️ Приключи ден
+            </button>
+            <button class="btn btn-secondary" id="pdfBtn" onclick="generatePDF()" style="display: none;">
+                📄 Генерирай PDF
+            </button>
+        </div>
+
+        <!-- Map Section -->
+        <div class="map-section">
+            <div class="map-header">
+                <div class="map-title">🗺️ Карта</div>
+                <div class="gps-status inactive" id="gpsStatus">
+                    <span class="loading" style="display: none;" id="gpsLoading"></span>
+                    <span id="gpsText">GPS</span>
+                </div>
+            </div>
+            <div id="map"></div>
+            <div class="map-stats">
+                <div class="map-stat">
+                    <div class="map-stat-value" id="mapCurrentKm">0.0</div>
+                    <div class="map-stat-label">КМ</div>
+                </div>
+                <div class="map-stat">
+                    <div class="map-stat-value" id="mapSpeed">0</div>
+                    <div class="map-stat-label">КМ/Ч</div>
+                </div>
+                <div class="map-stat">
+                    <div class="map-stat-value" id="mapTime">00:00</div>
+                    <div class="map-stat-label">ВРЕМЕ</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deliveries Section -->
+        <div class="deliveries-section">
+            <div class="section-title">📦 Доставки</div>
+            <div id="deliveriesList">
+                <div class="empty-state">
+                    <div class="empty-icon">📦</div>
+                    <p>Няма доставки</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total -->
+        <div class="total-summary" id="totalSection" style="display: none;">
+            <div class="total-item">
+                <div class="total-label">Общо километри</div>
+                <div class="total-value"><span id="totalKm">0.0</span> км</div>
+            </div>
+            <div class="total-item">
+                <div class="total-label">Обща сума</div>
+                <div class="total-value"><span id="totalAmount">0.00</span> €</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚙️ Настройки</div>
+                <button class="close-btn" onclick="closeSettings()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <div class="settings-section-title">🏢 Фирма</div>
+                    <div class="form-group">
+                        <label class="form-label">Име на компания</label>
+                        <input type="text" class="form-input" id="settingsCompanyName" placeholder="Вашата компания">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Лого на компанията</label>
+                        <label class="logo-upload">
+                            <input type="file" accept="image/*" id="settingsLogo" onchange="handleLogoUpload(event)" style="display: none;">
+                            <div id="logoPreview" style="font-size: 40px; color: #64748b;">
+                                📷
+                            </div>
+                        </label>
+                        <div class="form-hint" style="text-align: center; margin-top: 8px;">Кликнете за качване</div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-section-title">👤 Шофьор</div>
+                    <div class="form-group">
+                        <label class="form-label">Име на шофьор</label>
+                        <input type="text" class="form-input" id="settingsDriverName" placeholder="Милен Найденов">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Рег. номер на МПС</label>
+                        <input type="text" class="form-input" id="settingsVehicle" placeholder="СВ 6198 ВВ">
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-section-title">💰 Ценообразуване</div>
+                    <div class="form-group">
+                        <label class="form-label">Цена за километър (EUR)</label>
+                        <input type="number" step="0.01" class="form-input" id="settingsPricePerKm" placeholder="1.20">
+                        <div class="form-hint">По подразбиране: 1.20 EUR/км</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Начален километраж</label>
+                        <input type="number" step="0.1" class="form-input" id="settingsStartKm" placeholder="0.0">
+                        <div class="form-hint">Текущ начален километраж (обновява се автоматично след всеки ден)</div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <div class="settings-section-title">📧 Имейл</div>
+                    <div class="form-group">
+                        <label class="form-label">Имейл за изпращане на отчети</label>
+                        <input type="email" class="form-input" id="settingsEmail" placeholder="your@email.com">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="saveSettings()">
+                    ✅ Запази настройките
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Delivery Modal -->
+    <div class="modal" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">➕ Добави доставка</div>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding-bottom: 100px;">
+                <div class="form-group">
+                    <label class="form-label">Име на обект *</label>
+                    <input type="text" class="form-input" id="objectName" placeholder="София - Център">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Километри *</label>
+                    <input type="number" step="0.1" class="form-input" id="objectKm" placeholder="0.0">
+                    <div class="form-hint">💰 Сума: <span id="calcAmount">0.00</span> EUR</div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Статус</label>
+                    <select class="form-select" id="status">
+                        <option>Успешна</option>
+                        <option>Неуспешна</option>
+                        <option>Частична</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">✍️ Подпис</label>
+                    <canvas class="signature-canvas" id="signatureCanvas"></canvas>
+                    <button class="btn btn-secondary" onclick="clearSignature()" style="margin-top: 12px; padding: 10px;">
+                        🗑️ Изчисти подпис
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">📷 Снимка / Документ</label>
+                    <label class="file-upload" id="fileUpload">
+                        <input type="file" accept="image/*" id="photoInput" onchange="handlePhoto(event)">
+                        <div id="uploadText">
+                            <div style="font-size: 50px; margin-bottom: 10px;">📷</div>
+                            <p style="font-weight: 600; color: #1e293b;">Качи снимка или документ</p>
+                            <p style="font-size: 12px; color: #64748b; margin-top: 8px;">Кликни тук</p>
+                        </div>
+                    </label>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; position: sticky; bottom: 0; background: white; padding: 16px 0;">
+                    <button class="btn btn-primary" onclick="saveDelivery()">✅ Запази</button>
+                    <button class="btn btn-secondary" onclick="closeModal()">❌ Отказ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Settings
+        let settings = {
+            companyName: 'DeliveryTracker Pro',
+            logo: null,
+            driverName: 'Милен Найденов',
+            vehicle: 'СВ 6198 ВВ',
+            pricePerKm: 1.2,
+            startKm: 0,
+            email: ''
+        };
+
+        // GPS and tracking
+        let map, marker, routeLine;
+        let isTracking = false;
+        let deliveries = [];
+        let routeCoordinates = [];
+        let currentPosition = null;
+        let totalDistance = 0;
+        let watchId = null;
+        let startTime = null;
+        let timeInterval = null;
+        let lastPosition = null;
+        let currentSpeed = 0;
+
+        // Load settings
+        function loadSettings() {
+            const saved = localStorage.getItem('deliveryTrackerSettings');
+            if (saved) {
+                settings = { ...settings, ...JSON.parse(saved) };
+                applySettings();
+            }
+        }
+
+        function applySettings() {
+            // Update header
+            document.getElementById('headerCompanyName').textContent = settings.companyName;
+            document.getElementById('headerDriverName').textContent = settings.driverName;
+            document.getElementById('headerVehicle').textContent = settings.vehicle;
+            
+            // Update logo
+            if (settings.logo) {
+                document.getElementById('headerLogo').innerHTML = `<img src="${settings.logo}" class="logo-img">`;
+            }
+            
+            // Apply start km if set
+            if (settings.startKm > 0) {
+                totalDistance = settings.startKm;
+                document.getElementById('mapCurrentKm').textContent = totalDistance.toFixed(1);
+            }
+            
+            // Show current start km in settings
+            if (document.getElementById('settingsStartKm')) {
+                document.getElementById('settingsStartKm').value = settings.startKm;
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('settingsCompanyName').value = settings.companyName;
+            document.getElementById('settingsDriverName').value = settings.driverName;
+            document.getElementById('settingsVehicle').value = settings.vehicle;
+            document.getElementById('settingsPricePerKm').value = settings.pricePerKm;
+            document.getElementById('settingsStartKm').value = settings.startKm;
+            document.getElementById('settingsEmail').value = settings.email;
+            
+            if (settings.logo) {
+                document.getElementById('logoPreview').innerHTML = `<img src="${settings.logo}" class="logo-preview">`;
+            }
+            
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const logo = e.target.result;
+                    document.getElementById('logoPreview').innerHTML = `<img src="${logo}" class="logo-preview">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveSettings() {
+            settings.companyName = document.getElementById('settingsCompanyName').value || settings.companyName;
+            settings.driverName = document.getElementById('settingsDriverName').value || settings.driverName;
+            settings.vehicle = document.getElementById('settingsVehicle').value || settings.vehicle;
+            settings.pricePerKm = parseFloat(document.getElementById('settingsPricePerKm').value) || settings.pricePerKm;
+            settings.startKm = parseFloat(document.getElementById('settingsStartKm').value) || settings.startKm;
+            settings.email = document.getElementById('settingsEmail').value || settings.email;
+            
+            // Save logo
+            const logoImg = document.querySelector('#logoPreview img');
+            if (logoImg) {
+                settings.logo = logoImg.src;
+            }
+            
+            localStorage.setItem('deliveryTrackerSettings', JSON.stringify(settings));
+            applySettings();
+            closeSettings();
+            
+            alert('✅ Настройките са запазени!');
+        }
+
+        // Initialize map
+        function initMap() {
+            const defaultLat = 42.6977;
+            const defaultLng = 23.3219;
+            
+            map = L.map('map').setView([defaultLat, defaultLng], 13);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19
+            }).addTo(map);
+            
+            marker = L.marker([defaultLat, defaultLng], {
+                icon: L.divIcon({
+                    className: 'custom-marker',
+                    html: '<div style="background: #3b82f6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [16, 16]
+                })
+            }).addTo(map);
+            
+            routeLine = L.polyline([], {
+                color: '#3b82f6',
+                weight: 4,
+                opacity: 0.7
+            }).addTo(map);
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                     Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function startRoute() {
+            if (!navigator.geolocation) {
+                alert('❌ GPS не е поддържан от вашия браузър!');
+                return;
+            }
+
+            document.getElementById('gpsLoading').style.display = 'inline-block';
+            document.getElementById('gpsText').textContent = 'Търсене...';
+
+            // Simple, direct request - Chrome will show its own permission dialog
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    // SUCCESS - GPS access granted
+                    isTracking = true;
+                    startTime = new Date();
+                    currentPosition = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+                    lastPosition = currentPosition;
+                    
+                    // Apply start km from settings
+                    if (settings.startKm > 0 && totalDistance === 0) {
+                        totalDistance = settings.startKm;
+                    }
+
+                    document.getElementById('statusText').textContent = '🟢 Активен';
+                    document.getElementById('gpsStatus').className = 'gps-status active';
+                    document.getElementById('gpsText').textContent = 'ON';
+                    document.getElementById('gpsLoading').style.display = 'none';
+                    document.getElementById('startBtn').style.display = 'none';
+                    document.getElementById('addBtn').style.display = 'block';
+                    document.getElementById('stopBtn').style.display = 'block';
+
+                    map.setView([currentPosition.lat, currentPosition.lng], 15);
+                    marker.setLatLng([currentPosition.lat, currentPosition.lng]);
+                    routeCoordinates.push([currentPosition.lat, currentPosition.lng]);
+                    routeLine.setLatLngs(routeCoordinates);
+
+                    watchId = navigator.geolocation.watchPosition(
+                        updatePosition,
+                        handleGPSError,
+                        options
+                    );
+
+                    timeInterval = setInterval(updateTime, 1000);
+                    saveState();
+                },
+                (error) => {
+                    // ERROR - Show helpful message
+                    document.getElementById('gpsLoading').style.display = 'none';
+                    document.getElementById('gpsText').textContent = 'GPS';
+                    
+                    if (error.code === error.PERMISSION_DENIED) {
+                        // Create a more helpful dialog
+                        const helpMessage = `
+🚫 GPS Достъпът е блокиран!
+
+КАК ДА РАЗРЕША:
+
+📱 МЕТОД 1 (Бърз):
+1. Натисни иконката 🔒 преди URL-а
+2. Натисни "Site settings"
+3. При "Location" избери "Allow"
+
+📱 МЕТОД 2 (От Settings):
+1. Settings на телефона
+2. Apps → Chrome
+3. Permissions → Location
+4. Включи "Allow"
+
+След това натисни отново "Започни маршрут"
+                        `;
+                        alert(helpMessage.trim());
+                    } else if (error.code === error.POSITION_UNAVAILABLE) {
+                        alert('📡 GPS сигналът не е наличен!\n\nМоля излезте навън на открито и опитайте отново.');
+                    } else if (error.code === error.TIMEOUT) {
+                        alert('⏱️ GPS не отговаря!\n\nОпитайте отново.');
+                    } else {
+                        alert('❌ Грешка при GPS: ' + error.message);
+                    }
+                },
+                options
+            );
+        }
+
+        function updatePosition(position) {
+            if (!isTracking) return;
+
+            const newPosition = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            };
+
+            if (lastPosition) {
+                const distance = calculateDistance(
+                    lastPosition.lat,
+                    lastPosition.lng,
+                    newPosition.lat,
+                    newPosition.lng
+                );
+                
+                if (distance > 0.01) {
+                    totalDistance += distance;
+                    
+                    const timeDiff = (Date.now() - (lastPosition.timestamp || Date.now())) / 1000 / 3600;
+                    currentSpeed = timeDiff > 0 ? Math.round(distance / timeDiff) : 0;
+                    
+                    marker.setLatLng([newPosition.lat, newPosition.lng]);
+                    routeCoordinates.push([newPosition.lat, newPosition.lng]);
+                    routeLine.setLatLngs(routeCoordinates);
+                    map.panTo([newPosition.lat, newPosition.lng]);
+
+                    document.getElementById('mapCurrentKm').textContent = totalDistance.toFixed(1);
+                    document.getElementById('mapSpeed').textContent = currentSpeed;
+
+                    lastPosition = { ...newPosition, timestamp: Date.now() };
+                    saveState();
+                }
+            } else {
+                lastPosition = { ...newPosition, timestamp: Date.now() };
+            }
+
+            currentPosition = newPosition;
+        }
+
+        function handleGPSError(error) {
+            console.error('GPS Error:', error);
+        }
+
+        function updateTime() {
+            if (!startTime) return;
+            
+            const now = new Date();
+            const diff = now - startTime;
+            const hours = Math.floor(diff / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            
+            const timeStr = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+            document.getElementById('mapTime').textContent = timeStr;
+        }
+
+        function stopRoute() {
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+            if (timeInterval) clearInterval(timeInterval);
+            
+            isTracking = false;
+            document.getElementById('statusText').textContent = '🔴 Неактивен';
+            document.getElementById('gpsStatus').className = 'gps-status inactive';
+            document.getElementById('gpsText').textContent = 'OFF';
+        }
+
+        function finishDayAndUpdateStartKm() {
+            if (deliveries.length === 0) {
+                alert('⚠️ Няма доставки за приключване на ден!');
+                return;
+            }
+            
+            // Calculate final km for the day
+            const finalKm = totalDistance;
+            
+            // Update settings with new start km for next day
+            settings.startKm = finalKm;
+            localStorage.setItem('deliveryTrackerSettings', JSON.stringify(settings));
+            
+            // Generate PDF
+            generatePDF();
+            
+            // Show confirmation
+            alert(`✅ Денят приключи!\n\nКраен километраж: ${finalKm.toFixed(1)} км\nНачален километраж за утре: ${finalKm.toFixed(1)} км\n\nPDF беше генериран!`);
+            
+            // Stop tracking
+            stopRoute();
+            
+            // Reset for next day
+            deliveries = [];
+            routeCoordinates = [];
+            totalDistance = finalKm; // Keep the final km as start for next day
+            
+            updateDisplay();
+            saveState();
+        }
+
+        // Signature
+        const canvas = document.getElementById('signatureCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let signatureData = null;
+
+        canvas.width = window.innerWidth - 64;
+        canvas.height = 200;
+
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDrawing);
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+
+        function startDrawing(e) {
+            isDrawing = true;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                signatureData = canvas.toDataURL();
+            }
+        }
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            signatureData = null;
+        }
+
+        let photoData = null;
+
+        function handlePhoto(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoData = e.target.result;
+                    document.getElementById('uploadText').innerHTML = `<img src="${photoData}" class="preview-image">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        document.getElementById('objectKm').addEventListener('input', function(e) {
+            const km = parseFloat(e.target.value) || 0;
+            const amount = (km * settings.pricePerKm).toFixed(2);
+            document.getElementById('calcAmount').textContent = amount;
+        });
+
+        function openAddModal() {
+            const lastDeliveryKm = deliveries.reduce((sum, d) => sum + d.km, 0);
+            const kmSinceLastDelivery = (totalDistance - settings.startKm - lastDeliveryKm).toFixed(1);
+            document.getElementById('objectKm').value = kmSinceLastDelivery;
+            document.getElementById('calcAmount').textContent = (kmSinceLastDelivery * settings.pricePerKm).toFixed(2);
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('active');
+            document.getElementById('objectName').value = '';
+            document.getElementById('objectKm').value = '';
+            clearSignature();
+            photoData = null;
+            document.getElementById('uploadText').innerHTML = `
+                <div style="font-size: 50px; margin-bottom: 10px;">📷</div>
+                <p style="font-weight: 600; color: #1e293b;">Качи снимка или документ</p>
+                <p style="font-size: 12px; color: #64748b; margin-top: 8px;">Кликни тук</p>
+            `;
+        }
+
+        function saveDelivery() {
+            const name = document.getElementById('objectName').value;
+            const km = parseFloat(document.getElementById('objectKm').value);
+            const status = document.getElementById('status').value;
+            
+            if (!name || !km) {
+                alert('⚠️ Моля попълнете име и километри!');
+                return;
+            }
+            
+            const amount = km * settings.pricePerKm;
+            const time = new Date().toLocaleTimeString('bg-BG');
+            
+            deliveries.push({
+                id: Date.now(),
+                name: name,
+                km: km,
+                amount: amount,
+                status: status,
+                time: time,
+                signature: signatureData,
+                photo: photoData,
+                location: currentPosition ? { ...currentPosition } : null
+            });
+            
+            if (currentPosition) {
+                L.marker([currentPosition.lat, currentPosition.lng], {
+                    icon: L.divIcon({
+                        className: 'delivery-marker',
+                        html: '<div style="background: #10b981; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 14px;">📦</div>',
+                        iconSize: [24, 24]
+                    })
+                }).addTo(map).bindPopup(`<b>${name}</b><br>${km.toFixed(1)} км - ${amount.toFixed(2)} EUR`);
+            }
+            
+            updateDisplay();
+            saveState();
+            closeModal();
+        }
+
+        function updateDisplay() {
+            const deliveryCount = deliveries.length;
+            const totalKm = deliveries.reduce((sum, d) => sum + d.km, 0);
+            const totalAmount = deliveries.reduce((sum, d) => sum + d.amount, 0);
+            
+            document.getElementById('deliveryCount').textContent = deliveryCount;
+            document.getElementById('totalKmStat').textContent = totalKm.toFixed(1);
+            document.getElementById('totalAmountStat').textContent = totalAmount.toFixed(2);
+            document.getElementById('totalKm').textContent = totalKm.toFixed(1);
+            document.getElementById('totalAmount').textContent = totalAmount.toFixed(2);
+            
+            if (deliveryCount > 0) {
+                document.getElementById('pdfBtn').style.display = 'block';
+                document.getElementById('totalSection').style.display = 'block';
+                
+                const listHTML = deliveries.map(d => `
+                    <div class="delivery-card">
+                        <div class="delivery-name">${d.name}</div>
+                        <div class="delivery-time">🕐 ${d.time}</div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-item">
+                                <div class="delivery-info-label">Километри</div>
+                                <div class="delivery-info-value">${d.km.toFixed(1)} км</div>
+                            </div>
+                            <div class="delivery-info-item">
+                                <div class="delivery-info-label">Сума</div>
+                                <div class="delivery-info-value">${d.amount.toFixed(2)} €</div>
+                            </div>
+                        </div>
+                        <div class="delivery-status status-success">${d.status}</div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('deliveriesList').innerHTML = listHTML;
+            }
+        }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(102, 126, 234);
+            doc.rect(0, 0, 210, 45, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(28);
+            doc.setFont(undefined, 'bold');
+            doc.text('ТОВАРИТЕЛНИЦА', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(14);
+            const today = new Date().toLocaleDateString('bg-BG');
+            const docNum = deliveries.length.toString().padStart(3, '0');
+            doc.text(`№ 2025-${docNum} от ${today}`, 105, 32, { align: 'center' });
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('Компания:', 20, 60);
+            doc.setFont(undefined, 'normal');
+            doc.text(settings.companyName, 50, 60);
+            
+            doc.setFont(undefined, 'bold');
+            doc.text('Шофьор:', 20, 68);
+            doc.setFont(undefined, 'normal');
+            doc.text(settings.driverName, 50, 68);
+            
+            doc.setFont(undefined, 'bold');
+            doc.text('МПС:', 20, 76);
+            doc.setFont(undefined, 'normal');
+            doc.text(settings.vehicle, 50, 76);
+            
+            doc.setFillColor(102, 126, 234);
+            doc.rect(20, 90, 170, 12, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'bold');
+            doc.text('Обект', 25, 98);
+            doc.text('Километри', 110, 98);
+            doc.text('Сума (EUR)', 150, 98);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            let yPos = 110;
+            
+            deliveries.forEach((delivery, index) => {
+                if (index % 2 === 0) {
+                    doc.setFillColor(248, 250, 252);
+                    doc.rect(20, yPos - 7, 170, 10, 'F');
+                }
+                
+                doc.text(delivery.name, 25, yPos);
+                doc.text(delivery.km.toFixed(1), 115, yPos);
+                doc.text(delivery.amount.toFixed(2), 155, yPos);
+                yPos += 10;
+            });
+            
+            const totalKm = deliveries.reduce((sum, d) => sum + d.km, 0);
+            const totalAmount = deliveries.reduce((sum, d) => sum + d.amount, 0);
+            
+            yPos += 5;
+            doc.setFillColor(102, 126, 234);
+            doc.rect(20, yPos - 8, 170, 14, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.text('ОБЩО:', 25, yPos);
+            doc.text(`${totalKm.toFixed(1)} км`, 115, yPos);
+            doc.text(`${totalAmount.toFixed(2)} EUR`, 155, yPos);
+            
+            // Footer with start and end km
+            doc.setTextColor(100, 100, 100);
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(9);
+            yPos += 20;
+            doc.text(`Цена: ${settings.pricePerKm} EUR/км`, 20, yPos);
+            doc.text(`Начален километраж: ${settings.startKm.toFixed(1)} км`, 20, yPos + 7);
+            doc.text(`Краен километраж: ${totalDistance.toFixed(1)} км`, 20, yPos + 14);
+            doc.text(`Изминати за деня: ${(totalDistance - settings.startKm).toFixed(1)} км`, 20, yPos + 21);
+            doc.text(`Генерирано: ${new Date().toLocaleString('bg-BG')}`, 20, yPos + 28);
+            
+            yPos += 45;
+            doc.setDrawColor(0, 0, 0);
+            doc.line(130, yPos, 180, yPos);
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            doc.text('Подпис', 145, yPos + 7);
+            
+            doc.save(`Tovaritelnitsa_${today.replace(/\./g, '_')}.pdf`);
+        }
+
+        function saveState() {
+            const state = {
+                isTracking,
+                deliveries,
+                routeCoordinates,
+                totalDistance,
+                startTime: startTime ? startTime.getTime() : null,
+                lastPosition
+            };
+            localStorage.setItem('deliveryTrackerState', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('deliveryTrackerState');
+            if (saved) {
+                const state = JSON.parse(saved);
+                deliveries = state.deliveries || [];
+                routeCoordinates = state.routeCoordinates || [];
+                totalDistance = state.totalDistance || 0;
+                lastPosition = state.lastPosition;
+                
+                if (deliveries.length > 0) {
+                    updateDisplay();
+                }
+            }
+        }
+
+        window.addEventListener('load', () => {
+            loadSettings();
+            initMap();
+            loadState();
+        });
+
+        window.addEventListener('beforeunload', saveState);
+    </script>
+</body>
+</html>
